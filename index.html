@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fukuoka 2026.5 · 후쿠오카 여행</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F5F1E8;--card:#FFFFFF;--ink:#2D2A26;--ink-dim:#6B6660;
+  --accent:#C44536;--navy:#1E3A5F;--gold:#B8956A;--line:#E5DDD0;
+  --font-display:'Cormorant Garamond','Noto Serif KR',serif;
+  --font-body:'Noto Sans KR',system-ui,sans-serif;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);min-height:100vh;padding-bottom:60px;-webkit-tap-highlight-color:transparent}
+.container{max-width:720px;margin:0 auto;padding:0 20px}
+
+header{padding:36px 0 28px;border-bottom:1px solid var(--line)}
+.header-flex{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.header-meta{font-size:11px;letter-spacing:3px;color:var(--ink-dim);margin-bottom:4px}
+.header-title{font-family:var(--font-display);font-size:56px;font-weight:500;line-height:1;font-style:italic}
+.header-jp{font-family:var(--font-display);font-size:22px;color:var(--navy);margin-top:6px}
+.header-dates{font-family:var(--font-display);font-size:28px;color:var(--accent);font-weight:500;text-align:right;white-space:nowrap}
+.header-dates .dash{color:var(--ink-dim);font-size:18px}
+.friends{font-size:11px;color:var(--ink-dim);margin-top:4px;letter-spacing:1px;text-align:right}
+.intro{margin-top:20px;font-size:13px;color:var(--ink-dim);line-height:1.7}
+
+nav.tabs{display:flex;margin-top:28px;border-bottom:1px solid var(--line)}
+.day-tab{flex:1;padding:14px 8px;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;font-family:var(--font-body);color:var(--ink-dim);transition:all .2s}
+.day-tab.active{color:var(--ink);border-bottom-color:var(--accent)}
+.tab-name{font-family:var(--font-display);font-size:22px;font-weight:500;line-height:1}
+.tab-date{font-size:10px;margin-top:4px;letter-spacing:1px}
+
+.day-content{padding:28px 0 36px}
+.day-header{display:flex;align-items:baseline;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.day-title{font-family:var(--font-display);font-size:32px;font-weight:500;color:var(--navy)}
+.day-subtitle{font-size:13px;color:var(--ink-dim);font-style:italic}
+
+.timeline{position:relative}
+.timeline::before{content:'';position:absolute;left:60px;top:8px;bottom:8px;width:1px;background:var(--line)}
+.timeline-item{display:flex;gap:16px;margin-bottom:18px;position:relative}
+.time{width:48px;font-family:var(--font-display);font-size:16px;font-weight:500;color:var(--ink);padding-top:4px;font-style:italic;text-align:right;flex-shrink:0}
+.dot{width:24px;height:24px;border-radius:50%;background:var(--bg);border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;z-index:1;color:var(--gold)}
+.dot.dot-flag{border-color:var(--accent);color:var(--accent)}
+.content{flex:1;min-width:0}
+.title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item-title{font-size:15px;font-weight:500;color:var(--ink)}
+.flag{font-size:10px;padding:2px 8px;background:var(--accent);color:white;border-radius:2px;letter-spacing:.5px;font-weight:500}
+.item-sub{font-size:12.5px;color:var(--ink-dim);margin-top:3px;line-height:1.5}
+.map-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--navy);margin-top:5px;text-decoration:none;border-bottom:1px solid rgba(30,58,95,.25)}
+
+.map-section{padding:28px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.section-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.section-title{font-family:var(--font-display);font-size:28px;font-weight:500;color:var(--navy)}
+.section-title-jp{color:var(--ink-dim);font-size:14px;font-style:italic;margin-left:4px}
+.region-toggle{display:flex;gap:4px;background:var(--line);padding:3px;border-radius:4px}
+.region-btn{padding:6px 12px;font-size:12px;border:none;cursor:pointer;background:transparent;color:var(--ink-dim);font-family:var(--font-body);font-weight:500;border-radius:2px}
+.region-btn.active{background:var(--card);color:var(--ink)}
+#map{height:380px;border-radius:8px;border:1px solid var(--line);background:var(--line);overflow:hidden}
+.legend{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;font-size:11px;color:var(--ink-dim)}
+.legend-item{display:flex;align-items:center;gap:6px}
+.legend-dot{width:12px;height:12px;border-radius:50%}
+
+.custom-marker{border:none !important;background:transparent !important}
+.marker-pin{color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:14px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.popup{font-family:var(--font-body);min-width:140px}
+.popup-meta{font-size:11px;color:var(--ink-dim);letter-spacing:.5px}
+.popup-title{font-size:14px;font-weight:600;color:var(--ink);margin-top:4px}
+.popup-sub{font-size:12px;color:var(--ink-dim);margin-top:2px}
+.leaflet-popup-content-wrapper{border-radius:4px}
+
+.checklist-section{padding:28px 0}
+.check-count{font-family:var(--font-display);font-size:16px;color:var(--accent);font-style:italic}
+.checklist-cat{margin-bottom:20px}
+.cat-label{font-size:11px;letter-spacing:2px;color:var(--ink-dim);margin-bottom:10px;text-transform:uppercase}
+.check-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;background:transparent;border:none;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;font-family:var(--font-body)}
+.checkbox{width:18px;height:18px;border:1.5px solid var(--ink-dim);background:transparent;border-radius:2px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.check-item.checked .checkbox{background:var(--accent);border-color:var(--accent)}
+.check-text{font-size:13.5px;color:var(--ink)}
+.check-item.checked .check-text{color:var(--ink-dim);text-decoration:line-through}
+
+.warning{padding:20px;background:#FAF6EC;border:1px solid rgba(184,149,106,.25);border-radius:4px;margin-bottom:28px}
+.warning-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--accent)}
+.warning-title{font-size:12px;font-weight:600;letter-spacing:1px}
+.warning ul{padding-left:20px;font-size:12.5px;line-height:1.8;color:var(--ink)}
+.warning ul li b{color:var(--accent)}
+
+footer{text-align:center;padding:24px 0;font-size:11px;color:var(--ink-dim);letter-spacing:1px}
+
+@media (max-width:480px){
+  .container{padding:0 16px}
+  .header-title{font-size:44px}
+  .header-jp{font-size:18px}
+  .header-dates{font-size:22px}
+  .day-title{font-size:26px}
+  .section-title{font-size:22px}
+  .tab-name{font-size:18px}
+  .timeline::before{left:52px}
+  .time{width:44px;font-size:14px}
+}
+
+.icon{display:inline-block;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="header-flex">
+    <div>
+      <div class="header-meta">2026 · 三泊四日</div>
+      <h1 class="header-title">Fukuoka</h1>
+      <div class="header-jp">福岡 · 北九州</div>
+    </div>
+    <div>
+      <div class="header-dates">5.16<span class="dash">—</span>5.19</div>
+      <div class="friends">FRIENDS · 3</div>
+    </div>
+  </div>
+  <div class="intro">하루요시 동네 2박 → 짐 옮기고 1박. 시내 도보권에서 카페·맛집, 중간에 기타큐슈 당일치기.</div>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+
+<section class="day-content" id="day-content"></section>
+
+<section class="map-section">
+  <div class="section-header">
+    <h2 class="section-title">Map<span class="section-title-jp">地図</span></h2>
+    <div class="region-toggle" id="region-toggle">
+      <button class="region-btn active" data-region="fukuoka">후쿠오카 시내</button>
+      <button class="region-btn" data-region="kitakyushu">기타큐슈</button>
+    </div>
+  </div>
+  <div id="map"></div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<section class="checklist-section">
+  <div class="section-header">
+    <h2 class="section-title">Checklist<span class="section-title-jp">準備</span></h2>
+    <div class="check-count" id="check-count">0 / 0</div>
+  </div>
+  <div id="checklist-items"></div>
+</section>
+
+<section class="warning">
+  <div class="warning-header">
+    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span class="warning-title">꼭 짚고 갈 것</span>
+  </div>
+  <ul>
+    <li><b>가와치후지엔 등나무는 못 감</b> — 2026년 5/6 폐장</li>
+    <li><b>5/19 점심은 기내</b> — 12:30 비행기, 9:00엔 호텔 출발</li>
+    <li><b>토요일 입국심사 45~60분</b> — 16:50 도착해도 호텔 18:00 도착</li>
+    <li><b>야타이는 현금만</b> — 카드 안 됨</li>
+    <li><b>이로하 월요일 휴무</b> — 일요일 저녁(5/17)에 가야 함</li>
+    <li><b>JR 큐슈 패스 NO</b> — 3박4일 + 기타큐슈 1회는 일반표가 쌈</li>
+  </ul>
+</section>
+
+<footer>福岡の旅 · 良き出会いを</footer>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const itinerary = [
+  {
+    day:1, date:'5.16', kanji:'土', title:'도착', subtitle:'가벼운 첫 밤',
+    items:[
+      {time:'15:25', title:'인천공항 출발', sub:'이스타항공', type:'plane'},
+      {time:'16:50', title:'후쿠오카공항 도착', sub:'입국심사·짐찾기 30~45분', type:'plane'},
+      {time:'18:00', title:'호텔 BAL 체크인', sub:'하루요시 · 1·2일차 숙소', type:'hotel', coords:[33.5872,130.4073]},
+      {time:'19:30', title:'나카스 야타이', sub:'도보 10분 · 현금 필수', type:'food', coords:[33.5904,130.4083]},
+    ]
+  },
+  {
+    day:2, date:'5.17', kanji:'日', title:'시내 만끽', subtitle:'카페와 맛집의 하루',
+    items:[
+      {time:'10:00', title:'REC커피 텐진미나미', sub:'일요일 10시 오픈 · 모닝', type:'cafe', coords:[33.5890,130.4041]},
+      {time:'11:30', title:'다이묘·이마이즈미 산책', sub:'빈티지숍 · 편집숍 카페골목', type:'walk'},
+      {time:'13:00', title:'원조 하카타 멘타이쥬', sub:'명란 덮밥 · 점심', type:'food', coords:[33.5913,130.4041]},
+      {time:'14:30', title:'캐널시티 하카타', sub:'분수쇼 매시 정각', type:'shop', coords:[33.5896,130.4109]},
+      {time:'17:00', title:'호텔 휴식', sub:'', type:'hotel'},
+      {time:'19:30', title:'이로하 본점 미즈타키', sub:'닭백숙 · 1893년 창업', type:'food', coords:[33.5954,130.4081], flag:'예약 필수'},
+    ]
+  },
+  {
+    day:3, date:'5.18', kanji:'月', title:'기타큐슈', subtitle:'레트로 항구 당일치기',
+    items:[
+      {time:'11:00', title:'BAL 체크아웃', sub:'리버레이티드 호텔에 짐 보관', type:'hotel', coords:[33.5884,130.4056]},
+      {time:'11:30', title:'하카타역 도시락', sub:'★ 신칸센 표 구매 (12:23 출발 사쿠라 752)', type:'food', coords:[33.5897,130.4207]},
+      {time:'12:23', title:'신칸센 → 고쿠라', sub:'사쿠라 752호 · 15분 · 12:38 도착', type:'train'},
+      {time:'13:00', title:'고쿠라성', sub:'정원 산책 1시간 · 입장료 ¥350', type:'sight', coords:[33.8844,130.8743]},
+      {time:'14:30', title:'JR → 모지코역', sub:'15분 · 14:45 도착 · 1914년 역사', type:'train', coords:[33.9451,130.9616]},
+      {time:'15:00', title:'블루윙 모지', sub:'들림 시간 13/14/15/16시 정각', type:'sight', coords:[33.9479,130.9628]},
+      {time:'16:00', title:'모지코 레트로 전망실', sub:'31F · ¥300 · 270° 항구뷰', type:'sight', coords:[33.9484,130.9641]},
+      {time:'16:50', title:'하카타 복귀', sub:'JR + 신칸센 약 70분 · 18:00 도착', type:'train'},
+      {time:'18:30', title:'마에다야 모츠나베', sub:'곱창 전골 · 1시간 제한 · 줄 피하려면 18:30', type:'food', coords:[33.5892,130.4165], flag:'예약 필수'},
+    ]
+  },
+  {
+    day:4, date:'5.19', kanji:'火', title:'귀국', subtitle:'',
+    items:[
+      {time:'08:00', title:'모닝 카페', sub:'호텔 근처 가볍게', type:'cafe'},
+      {time:'09:00', title:'체크아웃 → 공항', sub:'지하철 11분 · ¥260 · 10시 도착', type:'train'},
+      {time:'12:30', title:'후쿠오카 → 인천', sub:'티웨이항공', type:'plane'},
+      {time:'14:00', title:'인천 도착', sub:'', type:'plane'},
+    ]
+  }
+];
+
+const checklist = [
+  {id:'r1', text:'이로하 본점 5/17(일) 저녁 예약', cat:'예약'},
+  {id:'r2', text:'마에다야 하카타점 5/18(월) 저녁 예약', cat:'예약'},
+  {id:'r3', text:'리버레이티드 호텔 11시 짐 보관 가능 메일 확인', cat:'예약'},
+  {id:'p1', text:'1인 ¥10,000 현금 환전 (야타이·소액)', cat:'준비'},
+  {id:'p2', text:'여권 유효기간 6개월+ 확인', cat:'준비'},
+  {id:'p3', text:'eSIM 또는 포켓와이파이', cat:'준비'},
+  {id:'p4', text:'여행자보험 가입', cat:'준비'},
+  {id:'b1', text:'돼지코 (110V→220V)', cat:'짐'},
+  {id:'b2', text:'편한 운동화 (도보 많음)', cat:'짐'},
+  {id:'b3', text:'얇은 카디건 (해질녘 쌀쌀)', cat:'짐'},
+  {id:'b4', text:'보조배터리 (기내 반입)', cat:'짐'},
+];
+
+const ICONS = {
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  hotel: '<path d="M10 22v-6.57"/><path d="M12 11h.01"/><path d="M12 7h.01"/><path d="M14 15.43V22"/><path d="M15 16a5 5 0 0 0-6 0"/><path d="M16 11h.01"/><path d="M16 7h.01"/><path d="M8 11h.01"/><path d="M8 7h.01"/><rect x="4" y="2" width="16" height="20" rx="2"/>',
+  food: '<path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>',
+  cafe: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  train: '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+  sight: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  shop: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  walk: '<circle cx="4" cy="6.5" r="1"/><path d="M3 8.5a2 2 0 0 1 4 0c0 1.5-2 2-2 4 0 .5.5 1 1 1h2"/><circle cx="20" cy="6.5" r="1"/><path d="M19 8.5a2 2 0 0 1 4 0c0 1.5-2 2-2 4 0 .5.5 1 1 1h-2"/><path d="M12 15v2"/><path d="M9 22a3 3 0 0 1 6 0"/><circle cx="12" cy="13" r="3"/>',
+  pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+};
+
+function svg(name, size=14, color='currentColor', stroke=1.6){
+  const path = ICONS[name] || ICONS.pin;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" class="icon">${path}</svg>`;
+}
+
+function typeIcon(type){
+  const m = {plane:'plane', hotel:'hotel', food:'food', cafe:'cafe', train:'train', sight:'sight', shop:'shop', walk:'walk'};
+  return m[type] || 'pin';
+}
+
+function dayColor(day){
+  return day===1 ? '#B8956A' : day===2 ? '#1E3A5F' : day===3 ? '#C44536' : '#6B6660';
+}
+
+const state = {
+  activeDay: 1,
+  region: 'fukuoka',
+  checked: JSON.parse(localStorage.getItem('fukuoka-checked') || '{}'),
+};
+
+let map = null;
+let markersLayer = null;
+
+function renderTabs(){
+  const html = itinerary.map(d => `
+    <button class="day-tab${state.activeDay===d.day?' active':''}" data-day="${d.day}">
+      <div class="tab-name">Day ${d.day}</div>
+      <div class="tab-date">${d.date} ${d.kanji}</div>
+    </button>
+  `).join('');
+  document.getElementById('tabs').innerHTML = html;
+}
+
+function renderDayContent(){
+  const day = itinerary.find(d => d.day === state.activeDay);
+  const html = `
+    <div class="day-header">
+      <h2 class="day-title">${day.title}</h2>
+      ${day.subtitle ? `<span class="day-subtitle">— ${day.subtitle}</span>` : ''}
+    </div>
+    <div class="timeline">
+      ${day.items.map(item => `
+        <div class="timeline-item">
+          <div class="time">${item.time}</div>
+          <div class="dot${item.flag?' dot-flag':''}">
+            ${svg(typeIcon(item.type), 11, item.flag?'#C44536':'#B8956A')}
+          </div>
+          <div class="content">
+            <div class="title-row">
+              <span class="item-title">${item.title}</span>
+              ${item.flag ? `<span class="flag">${item.flag}</span>` : ''}
+            </div>
+            ${item.sub ? `<div class="item-sub">${item.sub}</div>` : ''}
+            ${item.coords ? `
+              <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${item.coords[0]},${item.coords[1]}" target="_blank" rel="noopener">
+                구글지도 ${svg('ext',10,'#1E3A5F',2)}
+              </a>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  document.getElementById('day-content').innerHTML = html;
+}
+
+function renderLegend(){
+  const html = [1,2,3,4].map(d => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${dayColor(d)}"></div>
+      <span>Day ${d}</span>
+    </div>
+  `).join('');
+  document.getElementById('legend').innerHTML = html;
+}
+
+function renderChecklist(){
+  const cats = ['예약','준비','짐'];
+  const labels = {'예약':'Reservation','준비':'Prepare','짐':'Pack'};
+  const html = cats.map(cat => `
+    <div class="checklist-cat">
+      <div class="cat-label">${labels[cat]} · ${cat}</div>
+      ${checklist.filter(c => c.cat===cat).map(c => `
+        <button class="check-item${state.checked[c.id]?' checked':''}" data-id="${c.id}">
+          <span class="checkbox">${state.checked[c.id] ? svg('check',12,'white',3) : ''}</span>
+          <span class="check-text">${c.text}</span>
+        </button>
+      `).join('')}
+    </div>
+  `).join('');
+  document.getElementById('checklist-items').innerHTML = html;
+  
+  const total = checklist.length;
+  const done = Object.values(state.checked).filter(Boolean).length;
+  document.getElementById('check-count').textContent = `${done} / ${total}`;
+}
+
+function initMap(){
+  map = L.map('map', {zoomControl:true, attributionControl:false}).setView([33.65,130.6], 9);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {maxZoom:19}).addTo(map);
+  L.control.attribution({prefix:false}).addAttribution('© OpenStreetMap, © CARTO').addTo(map);
+  updateMapMarkers();
+}
+
+function updateMapMarkers(){
+  if(!map) return;
+  if(markersLayer) markersLayer.remove();
+  markersLayer = L.layerGroup().addTo(map);
+  
+  const all = itinerary.flatMap(d => d.items.filter(i => i.coords).map(i => ({...i, day:d.day})));
+  const items = state.region==='fukuoka' 
+    ? all.filter(i => i.coords[0] < 33.7) 
+    : all.filter(i => i.coords[0] >= 33.7);
+  
+  if(items.length===0) return;
+  
+  items.forEach(item => {
+    const color = dayColor(item.day);
+    const icon = L.divIcon({
+      className: 'custom-marker',
+      html: `<div class="marker-pin" style="background:${color}">${item.day}</div>`,
+      iconSize: [28,28],
+      iconAnchor: [14,14],
+    });
+    L.marker(item.coords, {icon}).addTo(markersLayer).bindPopup(`
+      <div class="popup">
+        <div class="popup-meta">DAY ${item.day} · ${item.time}</div>
+        <div class="popup-title">${item.title}</div>
+        ${item.sub ? `<div class="popup-sub">${item.sub}</div>` : ''}
+      </div>
+    `);
+  });
+  
+  const bounds = L.latLngBounds(items.map(i => i.coords));
+  map.fitBounds(bounds, {padding:[40,40], maxZoom:15});
+}
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('.day-tab');
+  if(tab){
+    state.activeDay = parseInt(tab.dataset.day);
+    renderTabs();
+    renderDayContent();
+    return;
+  }
+  
+  const region = e.target.closest('.region-btn');
+  if(region){
+    state.region = region.dataset.region;
+    document.querySelectorAll('.region-btn').forEach(b => 
+      b.classList.toggle('active', b.dataset.region === state.region)
+    );
+    updateMapMarkers();
+    return;
+  }
+  
+  const check = e.target.closest('.check-item');
+  if(check){
+    const id = check.dataset.id;
+    state.checked[id] = !state.checked[id];
+    localStorage.setItem('fukuoka-checked', JSON.stringify(state.checked));
+    renderChecklist();
+    return;
+  }
+});
+
+renderTabs();
+renderDayContent();
+renderLegend();
+renderChecklist();
+initMap();
+</script>
+</body>
+</html>
